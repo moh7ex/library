@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Sovereign Mobile</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Readex Pro', 'Plus Jakarta Sans', sans-serif; 
+            background-color: #050506;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .glass-header {
+            background: rgba(9, 9, 11, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+        .glass-nav {
+            background: rgba(9, 9, 11, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .incognito-blur {
+            filter: blur(15px) grayscale(1);
+            opacity: 0.4;
+        }
+        .bottom-sheet {
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .bottom-sheet.open {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="text-zinc-200 min-h-screen flex flex-col justify-between overflow-hidden select-none">
+
+    <!-- background subtle glows -->
+    <div class="absolute top-[-10%] left-[-20%] w-72 h-72 bg-zinc-800/10 rounded-full blur-[80px] pointer-events-none"></div>
+    <div class="absolute bottom-[20%] right-[-20%] w-80 h-80 bg-zinc-900/20 rounded-full blur-[100px] pointer-events-none"></div>
+
+    <!-- ================= SYSTEM APP HEADER ================= -->
+    <header class="fixed top-0 inset-x-0 h-16 glass-header z-30 px-5 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-white flex items-center justify-center text-black shadow-lg">
+                <i data-lucide="hard-drive" class="w-4 h-4 stroke-[2.5]"></i>
+            </div>
+            <div>
+                <h1 id="app-title" class="font-bold text-xs text-white tracking-wide">Sovereign</h1>
+                <p class="text-[9px] text-zinc-500 font-mono">ALL-FILE DRIVE ENGINE</p>
+            </div>
+        </div>
+        <span id="storage-mini-status" class="text-[9px] font-mono bg-white/[0.03] border border-white/5 px-2.5 py-1 rounded-full text-zinc-400">0.00 MB</span>
+    </header>
+
+    <!-- ================= MAIN SCROLLABLE CONTENT VIEWPORT ================= -->
+    <main class="flex-1 overflow-y-auto pt-20 pb-24 px-5 custom-scrollbar z-10">
+        
+        <!-- 1. SCREEN: HOME & UPLOAD HUB -->
+        <div id="screen-upload" class="space-y-6">
+            <!-- Sleek Upload Touch Zone (Accepts ALL files now) -->
+            <div class="border border-white/5 rounded-2xl p-8 text-center bg-white/[0.01] relative flex flex-col items-center justify-center overflow-hidden">
+                <div class="w-12 h-12 rounded-xl bg-white/[0.02] border border-white/5 flex items-center justify-center text-zinc-400 mb-4">
+                    <i data-lucide="plus" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-xs font-semibold text-white mb-1">اضغط لإضافة ملفات جديدة</h3>
+                <p class="text-[10px] text-zinc-500 mb-5 max-w-[220px] mx-auto">يدعم الـ PDF، الصور، الفيديو، الصوتيات والملفات المضغوطة</p>
+                
+                <div class="flex gap-2">
+                    <label class="px-5 py-2.5 bg-white text-black font-semibold text-[10px] rounded-lg cursor-pointer active:scale-95 transition-transform">
+                        تصفح واختيار الملفات
+                        <input type="file" id="file-input" multiple class="hidden" onchange="handleUpload(event)">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Dashboard Feed -->
+            <div class="space-y-2.5">
+                <h3 class="text-[10px] font-bold text-zinc-500 tracking-wider uppercase px-1">نظرة عامة على الذاكرة</h3>
+                
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="p-4 bg-white/[0.01] border border-white/5 rounded-xl flex items-center justify-between">
+                        <div>
+                            <p class="text-[9px] text-zinc-500 font-semibold">المستندات والـ PDF</p>
+                            <p id="badge-documents" class="text-lg font-bold text-white font-mono mt-0.5">0</p>
+                        </div>
+                        <i data-lucide="file-text" class="w-4 h-4 text-zinc-500"></i>
+                    </div>
+                    <div class="p-4 bg-white/[0.01] border border-white/5 rounded-xl flex items-center justify-between">
+                        <div>
+                            <p class="text-[9px] text-zinc-500 font-semibold">الصور الفوتوغرافية</p>
+                            <p id="badge-photos" class="text-lg font-bold text-white font-mono mt-0.5">0</p>
+                        </div>
+                        <i data-lucide="image" class="w-4 h-4 text-zinc-500"></i>
+                    </div>
+                    <div class="p-4 bg-white/[0.01] border border-white/5 rounded-xl flex items-center justify-between">
+                        <div>
+                            <p class="text-[9px] text-zinc-500 font-semibold">المقاطع المرئية</p>
+                            <p id="badge-videos" class="text-lg font-bold text-white font-mono mt-0.5">0</p>
+                        </div>
+                        <i data-lucide="clapperboard" class="w-4 h-4 text-zinc-500"></i>
+                    </div>
+                    <div class="p-4 bg-white/[0.01] border border-white/5 rounded-xl flex items-center justify-between">
+                        <div>
+                            <p class="text-[9px] text-zinc-500 font-semibold">الملفات الصوتية</p>
+                            <p id="badge-audio" class="text-lg font-bold text-white font-mono mt-0.5">0</p>
+                        </div>
+                        <i data-lucide="waveform" class="w-4 h-4 text-zinc-500"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. SCREEN: RESPONSIVE MEDIA GRID & DOCS -->
+        <div id="screen-grid" class="hidden space-y-4">
+            <!-- Sleek Sub-Filter Toggle (Only visible for Media tab) -->
+            <div id="media-sub-filter" class="hidden flex bg-white/[0.02] border border-white/5 rounded-xl p-1 gap-1">
+                <button onclick="toggleMediaFilter('photos')" id="filter-btn-photos" class="flex-1 py-2 text-center text-[10px] font-semibold rounded-lg bg-white text-black transition-all">الصور</button>
+                <button onclick="toggleMediaFilter('videos')" id="filter-btn-videos" class="flex-1 py-2 text-center text-[10px] font-semibold rounded-lg text-zinc-400 hover:text-white transition-all">الفيديوهات</button>
+            </div>
+
+            <div id="media-items-grid" class="grid grid-cols-2 gap-3">
+                <!-- Items populated here via JS -->
+            </div>
+        </div>
+
+        <!-- 3. SCREEN: STORAGE ANALYSIS -->
+        <div id="screen-storage" class="hidden space-y-4">
+            <div class="bg-white/[0.01] border border-white/5 rounded-xl p-4 space-y-3">
+                <div class="flex justify-between items-center text-xs">
+                    <span class="text-zinc-400 font-medium">سعة التخزين المستهلكة</span>
+                    <span id="total-uploaded-files" class="text-zinc-500 text-[10px]">0 ملفات</span>
+                </div>
+                <div class="w-full bg-white/[0.03] border border-white/5 h-2 rounded-full overflow-hidden p-[1px]">
+                    <div id="storage-progress-bar" class="bg-white h-full w-0 rounded-full transition-all duration-300"></div>
+                </div>
+            </div>
+
+            <div class="border border-white/5 rounded-xl overflow-hidden bg-white/[0.01]">
+                <div class="px-4 py-3 border-b border-white/5 bg-white/[0.02]">
+                    <h3 class="text-[10px] font-bold text-zinc-400 tracking-wider uppercase">تحليل كافة المستندات</h3>
+                </div>
+                <div id="storage-list-table" class="divide-y divide-white/5 text-xs font-mono">
+                    <!-- Items populate here -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ================= MOBILE NATIVE BOTTOM NAV BAR ================= -->
+    <nav class="fixed bottom-0 inset-x-0 h-16 glass-nav z-30 px-4 flex items-center justify-between">
+        <button onclick="switchTab('upload')" id="tab-upload" class="flex flex-col items-center gap-1 text-white flex-1">
+            <i data-lucide="compass" class="w-5 h-5"></i>
+            <span class="text-[8px] sm:text-[9px] font-medium">الرئيسية</span>
+        </button>
+        <button onclick="switchTab('media')" id="tab-media" class="flex flex-col items-center gap-1 text-zinc-500 flex-1">
+            <i data-lucide="layers" class="w-5 h-5"></i>
+            <span class="text-[8px] sm:text-[9px] font-medium">الوسائط</span>
+        </button>
+        <button onclick="switchTab('documents')" id="tab-documents" class="flex flex-col items-center gap-1 text-zinc-500 flex-1">
+            <i data-lucide="file-text" class="w-5 h-5"></i>
+            <span class="text-[8px] sm:text-[9px] font-medium">المستندات</span>
+        </button>
+        <button onclick="switchTab('audio')" id="tab-audio" class="flex flex-col items-center gap-1 text-zinc-500 flex-1">
+            <i data-lucide="waveform" class="w-5 h-5"></i>
+            <span class="text-[8px] sm:text-[9px] font-medium">الصوت</span>
+        </button>
+        <button onclick="switchTab('vault')" id="tab-vault" class="flex flex-col items-center gap-1 text-zinc-500 flex-1">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+            <span class="text-[8px] sm:text-[9px] font-medium">الخزنة</span>
+        </button>
+        <button onclick="openSettingsSheet()" class="flex flex-col items-center gap-1 text-zinc-500 flex-1">
+            <i data-lucide="sliders" class="w-5 h-5"></i>
+            <span class="text-[8px] sm:text-[9px] font-medium">الضبط</span>
+        </button>
+    </nav>
+
+    <!-- ================= FLOATING NATIVE SETTINGS BOTTOM SHEET ================= -->
+    <div id="settings-sheet-overlay" class="hidden fixed inset-0 bg-black/60 z-40" onclick="closeSettingsSheet()"></div>
+    <div id="settings-sheet" class="bottom-sheet fixed bottom-0 inset-x-0 bg-[#09090b] border-t border-white/5 rounded-t-3xl z-50 p-6 space-y-6">
+        <div class="w-10 h-1 bg-zinc-800 rounded-full mx-auto" onclick="closeSettingsSheet()"></div>
+        
+        <div class="flex items-center gap-2 pb-2 border-b border-white/5">
+            <i data-lucide="sliders" class="w-4.5 h-4.5 text-white"></i>
+            <h3 class="text-xs font-semibold text-white">الإعدادات والضبط</h3>
+        </div>
+
+        <div class="space-y-4">
+            <!-- Storage details shortcut button -->
+            <button onclick="switchTab('storage')" class="w-full py-2.5 bg-white/[0.02] border border-white/5 text-zinc-300 rounded-xl text-xs flex items-center justify-center gap-2">
+                <i data-lucide="pie-chart" class="w-4 h-4"></i>
+                <span>عرض تحليل مساحة التخزين</span>
+            </button>
+
+            <!-- Vault Protection -->
+            <div class="flex items-center justify-between py-2">
+                <div>
+                    <h4 class="text-xs font-medium text-zinc-300">رمز المرور للخزنة (PIN)</h4>
+                    <p class="text-[10px] text-zinc-500 mt-0.5">تحديث رمز القفل الرقمي لحماية الخزنة</p>
+                </div>
+                <div class="flex gap-1.5">
+                    <input type="password" id="settings-new-pin" maxlength="4" placeholder="••••" class="w-16 bg-black border border-white/10 rounded-lg py-1.5 text-center text-xs text-white font-mono focus:outline-none">
+                    <button onclick="updateVaultPIN()" class="px-3 py-1.5 bg-white text-black font-semibold text-[10px] rounded-lg">حفظ</button>
+                </div>
+            </div>
+
+            <!-- Stealth Switch -->
+            <div class="flex items-center justify-between py-2 border-t border-white/5">
+                <div>
+                    <h4 class="text-xs font-medium text-zinc-300">وضع التخفي (Stealth Mode)</h4>
+                    <p class="text-[10px] text-zinc-500 mt-0.5">تمويه الصور وتشفير الأسماء لمنع المتطفلين</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="toggle-incognito" onchange="toggleIncognitoMode()" class="sr-only peer">
+                    <div class="w-9 h-5 bg-white/5 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-zinc-600 after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-white peer-checked:after:bg-black"></div>
+                </label>
+            </div>
+
+            <!-- Factory Reset -->
+            <button onclick="triggerFactoryReset()" class="w-full py-3 bg-red-950/20 hover:bg-red-900/30 text-red-300 border border-red-900/20 rounded-xl text-xs font-semibold transition-colors mt-2">
+                مسح كافة الملفات والتخزين
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= FLOATING PIN FOR SECURE VAULT ================= -->
+    <div id="vault-pin-modal" class="hidden fixed inset-0 bg-black/95 z-50 flex items-center justify-center p-4">
+        <div class="bg-zinc-950 border border-white/5 rounded-2xl p-6 max-w-[280px] w-full text-center space-y-4 shadow-2xl">
+            <div class="w-11 h-11 rounded-full bg-white/[0.02] border border-white/5 flex items-center justify-center text-zinc-400 mx-auto">
+                <i data-lucide="shield-alert" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h3 class="text-xs font-semibold text-white">إدخال رمز الحماية</h3>
+                <p class="text-[9px] text-zinc-500 mt-0.5">الرمز الافتراضي حالياً هو <span class="font-mono text-zinc-400">1234</span></p>
+            </div>
+            <input type="password" id="vault-pin" maxlength="4" placeholder="••••" class="w-24 bg-black border border-white/10 text-center text-white font-mono tracking-[0.4em] py-2.5 rounded-xl text-base focus:outline-none">
+            <div class="flex gap-2">
+                <button onclick="closeVaultPinModal()" class="flex-1 py-2.5 bg-white/[0.02] hover:bg-white/[0.05] text-zinc-400 text-[10px] rounded-xl">إلغاء</button>
+                <button onclick="unlockVault()" class="flex-1 py-2.5 bg-white text-black font-semibold text-[10px] rounded-xl">فتح</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= FULLSCREEN MEDIA VIEWER FOR MOBILE ================= -->
+    <div id="media-viewer" class="hidden fixed inset-0 bg-black z-50 flex flex-col justify-between pb-8 pt-4 px-6">
+        <div class="flex justify-between items-center">
+            <button onclick="closeViewer()" class="w-10 h-10 rounded-xl bg-white/[0.02] border border-white/5 text-zinc-400 flex items-center justify-center">
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+            <span id="viewer-title" class="text-[10px] text-zinc-400 truncate max-w-[180px] font-mono">file.pdf</span>
+            <button onclick="moveCurrentToSecureVault()" id="btn-lock-file" class="w-10 h-10 rounded-xl bg-white/[0.02] border border-white/5 text-zinc-400 flex items-center justify-center">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <div class="flex-1 flex items-center justify-center overflow-hidden my-4">
+            <div id="viewer-container" class="max-h-[70vh] max-w-full flex items-center justify-center w-full"></div>
+        </div>
+
+        <div class="flex gap-2.5">
+            <a id="btn-download-file" href="" download class="flex-1 py-3.5 bg-white text-black rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>تحميل الملف</span>
+            </a>
+            <button id="btn-delete-file" onclick="deleteCurrentFile()" class="px-5 py-3.5 bg-red-950/40 text-red-200 border border-red-900/30 rounded-xl text-xs flex items-center justify-center">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Core Javascript Platform Engine -->
+    <script>
+        lucide.createIcons();
+
+        // Database supporting Documents & All format types
+        let driveDatabase = {
+            photos: [],
+            videos: [],
+            audio: [],
+            documents: [],
+            vault: []
+        };
+
+        let currentActiveTab = 'upload';
+        let currentMediaSubFilter = 'photos'; // photos or videos
+        let currentlyOpenedItemIndex = null;
+        let isVaultUnlocked = false;
+        let isIncognitoActive = false;
+        let secureVaultPin = '1234';
+
+        function switchTab(tabId) {
+            closeSettingsSheet();
+
+            // Nav Highlight Toggle
+            document.querySelectorAll('nav button').forEach(btn => {
+                btn.classList.remove('text-white');
+                btn.classList.add('text-zinc-500');
+            });
+
+            const targetTab = document.getElementById(`tab-${tabId}`);
+            if (targetTab) {
+                targetTab.classList.remove('text-zinc-500');
+                targetTab.classList.add('text-white');
+            }
+
+            // Hide all screen contents
+            document.getElementById('screen-upload').classList.add('hidden');
+            document.getElementById('screen-grid').classList.add('hidden');
+            document.getElementById('screen-storage').classList.add('hidden');
+            document.getElementById('media-sub-filter').classList.add('hidden');
+
+            const appTitle = document.getElementById('app-title');
+
+            if (tabId === 'upload') {
+                appTitle.innerText = "Sovereign";
+                document.getElementById('screen-upload').classList.remove('hidden');
+                currentActiveTab = 'upload';
+            } else if (tabId === 'storage') {
+                appTitle.innerText = "تفاصيل الذاكرة";
+                renderStorageTable();
+                document.getElementById('screen-storage').classList.remove('hidden');
+                currentActiveTab = 'storage';
+            } else if (tabId === 'vault') {
+                appTitle.innerText = "الخزنة المشفرة";
+                currentActiveTab = 'vault';
+                if (!isVaultUnlocked) {
+                    document.getElementById('vault-pin-modal').classList.remove('hidden');
+                } else {
+                    renderMediaGrid('vault');
+                }
+            } else if (tabId === 'media') {
+                appTitle.innerText = "مستودع الوسائط";
+                currentActiveTab = 'media';
+                document.getElementById('media-sub-filter').classList.remove('hidden');
+                renderMediaGrid(currentMediaSubFilter);
+            } else {
+                currentActiveTab = tabId;
+                const headerLabels = { documents: "المستندات و الـ PDF", audio: "المكتبة الصوتية" };
+                appTitle.innerText = headerLabels[tabId];
+                renderMediaGrid(tabId);
+            }
+        }
+
+        // Sub-filter switch for Photos and Videos inside Media Tab
+        function toggleMediaFilter(filterType) {
+            currentMediaSubFilter = filterType;
+            
+            document.getElementById('filter-btn-photos').className = "flex-1 py-2 text-center text-[10px] font-semibold rounded-lg transition-all text-zinc-400 hover:text-white";
+            document.getElementById('filter-btn-videos').className = "flex-1 py-2 text-center text-[10px] font-semibold rounded-lg transition-all text-zinc-400 hover:text-white";
+
+            const activeBtn = document.getElementById(`filter-btn-${filterType}`);
+            activeBtn.className = "flex-1 py-2 text-center text-[10px] font-semibold rounded-lg bg-white text-black transition-all";
+
+            renderMediaGrid(filterType);
+        }
+
+        // Adaptive Upload Handler - handles ANY file type seamlessly
+        function handleUpload(event) {
+            const uploadedFiles = Array.from(event.target.files);
+            if (uploadedFiles.length === 0) return;
+
+            uploadedFiles.forEach(file => {
+                const fileURL = URL.createObjectURL(file);
+                const fileRecord = {
+                    name: file.name,
+                    url: fileURL,
+                    type: file.type,
+                    sizeRaw: file.size,
+                    size: (file.size / (1024 * 1024)).toFixed(2) + ' MB'
+                };
+
+                // Classify files smoothly
+                if (file.type.startsWith('image/')) {
+                    driveDatabase.photos.push(fileRecord);
+                } else if (file.type.startsWith('video/')) {
+                    driveDatabase.videos.push(fileRecord);
+                } else if (file.type.startsWith('audio/')) {
+                    driveDatabase.audio.push(fileRecord);
+                } else {
+                    // Any other file format (PDF, Doc, ZIP, TXT) goes directly to documents
+                    driveDatabase.documents.push(fileRecord);
+                }
+            });
+
+            refreshUIMetrics();
+        }
+
+        function refreshUIMetrics() {
+            document.getElementById('badge-photos').innerText = driveDatabase.photos.length;
+            document.getElementById('badge-videos').innerText = driveDatabase.videos.length;
+            document.getElementById('badge-audio').innerText = driveDatabase.audio.length;
+            document.getElementById('badge-documents').innerText = driveDatabase.documents.length;
+
+            let totalBytes = 0;
+            let totalCount = 0;
+            Object.keys(driveDatabase).forEach(category => {
+                driveDatabase[category].forEach(item => {
+                    totalBytes += item.sizeRaw;
+                    totalCount++;
+                });
+            });
+
+            const totalMB = (totalBytes / (1024 * 1024)).toFixed(2);
+            document.getElementById('storage-mini-status').innerText = `${totalMB} MB`;
+            document.getElementById('total-uploaded-files').innerText = `${totalCount} ملفات`;
+
+            const storageMaxSimulated = 512 * 1024 * 1024; // 512MB Threshold
+            const progressPercent = Math.min((totalBytes / storageMaxSimulated) * 100, 100);
+            
+            const progressBar = document.getElementById('storage-progress-bar');
+            if (progressBar) progressBar.style.width = `${progressPercent}%`;
+        }
+
+        function renderMediaGrid(category) {
+            const grid = document.getElementById('media-items-grid');
+            grid.innerHTML = '';
+            
+            const list = driveDatabase[category];
+
+            if (list.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-20 text-center text-zinc-600 text-xs flex flex-col items-center justify-center">
+                        <i data-lucide="eye-off" class="w-8 h-8 text-zinc-700 mb-2"></i>
+                        <span>القسم فارغ تماماً حالياً</span>
+                    </div>`;
+                lucide.createIcons();
+            } else {
+                list.forEach((item, index) => {
+                    const card = document.createElement('div');
+                    card.className = "group relative aspect-[4/5] bg-white/[0.01] border border-white/5 rounded-xl overflow-hidden active:scale-98 transition-transform flex flex-col justify-between";
+                    
+                    const blurClass = isIncognitoActive ? 'incognito-blur' : '';
+                    const displayedName = isIncognitoActive ? 'SECURED_DATA' : item.name;
+
+                    if (category === 'photos') {
+                        card.innerHTML = `
+                            <img src="${item.url}" class="w-full h-full object-cover ${blurClass}" onclick="openViewer(${index})">
+                            <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black to-transparent p-2.5">
+                                <p class="text-[9px] text-zinc-300 truncate font-mono">${displayedName}</p>
+                            </div>`;
+                    } else if (category === 'videos') {
+                        card.innerHTML = `
+                            <div class="w-full h-full relative" onclick="openViewer(${index})">
+                                <video src="${item.url}" class="w-full h-full object-cover pointer-events-none ${blurClass}"></video>
+                                <div class="absolute inset-0 bg-black/40 flex items-center justify-center">
+                                    <div class="w-8 h-8 rounded-full bg-black/80 border border-white/10 flex items-center justify-center text-zinc-200">
+                                        <i data-lucide="play" class="w-3 h-3 fill-white stroke-none"></i>
+                                    </div>
+                                </div>
+                            </div>`;
+                    } else if (category === 'audio') {
+                        card.innerHTML = `
+                            <div class="w-full h-full flex flex-col items-center justify-center p-3 text-center" onclick="openViewer(${index})">
+                                <div class="w-8 h-8 rounded-lg bg-white/[0.02] border border-white/5 flex items-center justify-center text-zinc-400 mb-2">
+                                    <i data-lucide="music" class="w-4 h-4"></i>
+                                </div>
+                                <p class="text-[9px] text-zinc-300 font-medium truncate w-full px-1 ${blurClass}">${displayedName}</p>
+                                <p class="text-[8px] text-zinc-600 font-mono mt-1">${item.size}</p>
+                            </div>`;
+                    } else if (category === 'documents') {
+                        // PDF & Documents card design
+                        card.innerHTML = `
+                            <div class="w-full h-full flex flex-col items-center justify-center p-4 text-center" onclick="openViewer(${index})">
+                                <div class="w-9 h-9 rounded-xl bg-red-500/5 border border-red-500/10 flex items-center justify-center text-red-400 mb-2.5">
+                                    <i data-lucide="file-text" class="w-4.5 h-4.5"></i>
+                                </div>
+                                <p class="text-[9px] text-zinc-300 font-medium truncate w-full px-1 ${blurClass}">${displayedName}</p>
+                                <span class="text-[8px] text-zinc-600 uppercase font-mono mt-1">${item.size}</span>
+                            </div>`;
+                    } else if (category === 'vault') {
+                        card.innerHTML = `
+                            <div class="w-full h-full flex flex-col items-center justify-center p-3 text-center" onclick="openViewer(${index})">
+                                <div class="w-8 h-8 rounded-lg bg-amber-500/5 border border-amber-500/10 flex items-center justify-center text-amber-500 mb-2">
+                                    <i data-lucide="shield" class="w-4 h-4"></i>
+                                </div>
+                                <p class="text-[9px] text-zinc-300 font-medium truncate w-full px-1 ${blurClass}">${displayedName}</p>
+                            </div>`;
+                    }
+
+                    grid.appendChild(card);
+                });
+                lucide.createIcons();
+            }
+
+            document.getElementById('screen-grid').classList.remove('hidden');
+        }
+
+        function openViewer(index) {
+            currentlyOpenedItemIndex = index;
+            
+            // Get database key correctly
+            const activeDbKey = (currentActiveTab === 'media') ? currentMediaSubFilter : currentActiveTab;
+            const item = driveDatabase[activeDbKey][index];
+            
+            const container = document.getElementById('viewer-container');
+            const downloadBtn = document.getElementById('btn-download-file');
+            
+            const displayedName = isIncognitoActive ? 'SECURED_STREAM.enc' : item.name;
+            document.getElementById('viewer-title').innerText = displayedName;
+            container.innerHTML = '';
+
+            // Inject file download link
+            downloadBtn.href = item.url;
+            downloadBtn.setAttribute('download', item.name);
+
+            const btnLock = document.getElementById('btn-lock-file');
+            if (currentActiveTab === 'vault') {
+                btnLock.classList.add('hidden');
+            } else {
+                btnLock.classList.remove('hidden');
+            }
+
+            if (activeDbKey === 'photos') {
+                container.innerHTML = `<img src="${item.url}" class="max-h-[65vh] rounded-xl object-contain border border-white/5">`;
+            } else if (activeDbKey === 'videos') {
+                container.innerHTML = `<video src="${item.url}" class="max-h-[65vh] w-full rounded-xl object-contain" controls autoplay></video>`;
+            } else if (activeDbKey === 'audio') {
+                container.innerHTML = `
+                    <div class="text-center space-y-5 max-w-xs bg-zinc-950 border border-white/5 rounded-2xl p-6 w-[260px]">
+                        <div class="w-16 h-16 rounded-xl bg-white/[0.02] border border-white/5 flex items-center justify-center text-zinc-400 mx-auto">
+                            <i data-lucide="waveform" class="w-6 h-6"></i>
+                        </div>
+                        <h4 class="text-[11px] font-semibold text-white truncate">${displayedName}</h4>
+                        <audio src="${item.url}" class="w-full" controls autoplay></audio>
+                    </div>`;
+            } else if (activeDbKey === 'documents') {
+                container.innerHTML = `
+                    <div class="text-center space-y-5 max-w-xs bg-zinc-950 border border-white/5 rounded-2xl p-6 w-[260px]">
+                        <div class="w-16 h-16 rounded-xl bg-red-500/5 border border-red-500/10 flex items-center justify-center text-red-400 mx-auto">
+                            <i data-lucide="file-text" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-[11px] font-semibold text-white truncate px-2">${displayedName}</h4>
+                            <p class="text-[9px] text-zinc-500 font-mono mt-1">${item.size}</p>
+                        </div>
+                        <p class="text-[10px] text-zinc-400 leading-relaxed px-1">الملف جاهز للقراءة أو النقل للخزنة الآمنة</p>
+                    </div>`;
+            } else if (activeDbKey === 'vault') {
+                if (item.type.startsWith('image/')) {
+                    container.innerHTML = `<img src="${item.url}" class="max-h-[65vh] rounded-xl object-contain">`;
+                } else if (item.type.startsWith('video/')) {
+                    container.innerHTML = `<video src="${item.url}" class="max-h-[65vh] w-full rounded-xl object-contain" controls autoplay></video>`;
+                } else if (item.type.startsWith('audio/')) {
+                    container.innerHTML = `<audio src="${item.url}" class="w-full" controls autoplay></audio>`;
+                } else {
+                    container.innerHTML = `
+                        <div class="text-center space-y-4">
+                            <div class="w-16 h-16 rounded-xl bg-amber-500/5 border border-amber-500/10 flex items-center justify-center text-amber-500 mx-auto">
+                                <i data-lucide="lock" class="w-6 h-6"></i>
+                            </div>
+                            <h4 class="text-[11px] font-semibold text-white truncate max-w-[200px]">${displayedName}</h4>
+                        </div>`;
+                }
+            }
+
+            document.getElementById('media-viewer').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeViewer() {
+            const container = document.getElementById('viewer-container');
+            const mediaTag = container.querySelector('video, audio');
+            if (mediaTag) mediaTag.pause();
+
+            document.getElementById('media-viewer').classList.add('hidden');
+            currentlyOpenedItemIndex = null;
+        }
+
+        function deleteCurrentFile() {
+            if (currentlyOpenedItemIndex === null) return;
+            const activeDbKey = (currentActiveTab === 'media') ? currentMediaSubFilter : currentActiveTab;
+            
+            driveDatabase[activeDbKey].splice(currentlyOpenedItemIndex, 1);
+            closeViewer();
+            refreshUIMetrics();
+            if (currentActiveTab !== 'upload') renderMediaGrid(currentActiveTab === 'media' ? currentMediaSubFilter : currentActiveTab);
+        }
+
+        function moveCurrentToSecureVault() {
+            if (currentlyOpenedItemIndex === null) return;
+            const activeDbKey = (currentActiveTab === 'media') ? currentMediaSubFilter : currentActiveTab;
+            
+            const item = driveDatabase[activeDbKey][currentlyOpenedItemIndex];
+            driveDatabase.vault.push(item);
+            driveDatabase[activeDbKey].splice(currentlyOpenedItemIndex, 1);
+            
+            closeViewer();
+            refreshUIMetrics();
+            renderMediaGrid(currentActiveTab === 'media' ? currentMediaSubFilter : currentActiveTab);
+        }
+
+        // Vault Lock Manager
+        function unlockVault() {
+            const inputPin = document.getElementById('vault-pin').value;
+            if (inputPin === secureVaultPin) {
+                isVaultUnlocked = true;
+                document.getElementById('vault-pin-modal').classList.add('hidden');
+                document.getElementById('vault-pin').value = '';
+                renderMediaGrid('vault');
+            } else {
+                alert('الرمز السري غير صحيح!');
+            }
+        }
+
+        function closeVaultPinModal() {
+            document.getElementById('vault-pin-modal').classList.add('hidden');
+            document.getElementById('vault-pin').value = '';
+            switchTab('upload');
+        }
+
+        // Settings Controllers
+        function openSettingsSheet() {
+            document.getElementById('settings-sheet-overlay').classList.remove('hidden');
+            document.getElementById('settings-sheet').classList.add('open');
+        }
+
+        function closeSettingsSheet() {
+            document.getElementById('settings-sheet-overlay').classList.add('hidden');
+            document.getElementById('settings-sheet').classList.remove('open');
+        }
+
+        function updateVaultPIN() {
+            const newPin = document.getElementById('settings-new-pin').value;
+            if (newPin.length === 4 && /^\d+$/.test(newPin)) {
+                secureVaultPin = newPin;
+                alert('تم تحديث رمز المرور بنجاح!');
+                document.getElementById('settings-new-pin').value = '';
+                isVaultUnlocked = false;
+                closeSettingsSheet();
+            } else {
+                alert('أدخل رمز مكون من 4 أرقام فقط.');
+            }
+        }
+
+        function toggleIncognitoMode() {
+            isIncognitoActive = document.getElementById('toggle-incognito').checked;
+            refreshUIMetrics();
+            if (currentActiveTab !== 'upload') renderMediaGrid(currentActiveTab === 'media' ? currentMediaSubFilter : currentActiveTab);
+        }
+
+        function triggerFactoryReset() {
+            if (confirm('هل ترغب في تهيئة التخزين وحذف كافة المستندات والملفات المرفوعة؟')) {
+                driveDatabase = { photos: [], videos: [], audio: [], documents: [], vault: [] };
+                isVaultUnlocked = false;
+                isIncognitoActive = false;
+                document.getElementById('toggle-incognito').checked = false;
+                refreshUIMetrics();
+                closeSettingsSheet();
+                switchTab('upload');
+            }
+        }
+
+        // Analytical Storage Space Feed
+        function renderStorageTable() {
+            const container = document.getElementById('storage-list-table');
+            container.innerHTML = '';
+
+            const allFiles = [...driveDatabase.photos, ...driveDatabase.videos, ...driveDatabase.audio, ...driveDatabase.documents, ...driveDatabase.vault];
+
+            if (allFiles.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-zinc-600 text-xs">لا توجد ملفات في النظام حالياً</div>`;
+            } else {
+                allFiles.sort((a, b) => b.sizeRaw - a.sizeRaw);
+
+                allFiles.forEach(file => {
+                    const row = document.createElement('div');
+                    row.className = "flex items-center justify-between p-4 hover:bg-white/[0.01] transition-colors";
+                    const displayedName = isIncognitoActive ? 'PROTECTED_SYSTEM_FILE' : file.name;
+                    row.innerHTML = `
+                        <div class="flex items-center gap-3 max-w-[70%]">
+                            <span class="text-zinc-300 truncate">${displayedName}</span>
+                        </div>
+                        <span class="text-zinc-500">${file.size}</span>
+                    `;
+                    container.appendChild(row);
+                });
+            }
+        }
+    </script>
+</body>
+</html>
